@@ -11,6 +11,7 @@ type Config struct {
 	GoogleClientID     string
 	GoogleClientSecret string
 	GoogleCallbackURL  string
+	CookieSecret       string
 }
 
 func Load() (Config, error) {
@@ -22,9 +23,10 @@ func Load() (Config, error) {
 		GoogleClientID:     os.Getenv("GOOGLE_CLIENT_ID"),
 		GoogleClientSecret: os.Getenv("GOOGLE_CLIENT_SECRET"),
 		GoogleCallbackURL:  os.Getenv("GOOGLE_CALLBACK_URL"),
+		CookieSecret:       os.Getenv("COOKIE_SECRET"),
 	}
 
-	if cfg.GoogleClientID == "" || cfg.GoogleClientSecret == "" || cfg.GoogleCallbackURL == "" {
+	if cfg.GoogleClientID == "" || cfg.GoogleClientSecret == "" || cfg.GoogleCallbackURL == "" || cfg.CookieSecret == "" {
 		return Config{}, fmt.Errorf("Configurações do Google OAuth incompletas")
 	}
 

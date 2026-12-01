@@ -6,6 +6,16 @@ import (
 	"github.com/markbates/goth/providers/google"
 )
 
+type CookieHandler struct {
+	secret []byte
+}
+
+func NewCookieHandler(secret []byte) *CookieHandler {
+	return &CookieHandler{
+		secret: []byte(secret),
+	}
+}
+
 func SetupGoogle(cfg config.Config) {
 	goth.UseProviders(
 		google.New(

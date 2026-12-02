@@ -1,12 +1,13 @@
 package auth
 
 import (
-	"fmt"
 	"net/http"
+
+	"github.com/markbates/goth/gothic"
 )
 
 func GoogleLogin(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	fmt.Fprint(w, `{ iniciando login com google }`)
+	r = gothic.GetContextWithProvider(r, "google")
+
+	gothic.BeginAuthHandler(w, r)
 }

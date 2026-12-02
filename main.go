@@ -17,6 +17,10 @@ func main() {
 
 	auth.SetupGoogle(cfg)
 
+	if err := auth.SetupSession(cfg); err != nil {
+		log.Fatal(err)
+	}
+
 	cookieHandler := auth.NewCookieHandler([]byte(cfg.CookieSecret))
 
 	mux := http.NewServeMux()

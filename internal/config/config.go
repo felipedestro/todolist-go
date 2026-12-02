@@ -8,10 +8,11 @@ import (
 )
 
 type Config struct {
-	GoogleClientID     string
-	GoogleClientSecret string
-	GoogleCallbackURL  string
-	CookieSecret       string
+	GoogleClientID      string
+	GoogleClientSecret  string
+	GoogleCallbackURL   string
+	CookieSecret        string
+	CookieEncryptionKey string
 }
 
 func Load() (Config, error) {
@@ -20,14 +21,19 @@ func Load() (Config, error) {
 	}
 
 	cfg := Config{
-		GoogleClientID:     os.Getenv("GOOGLE_CLIENT_ID"),
-		GoogleClientSecret: os.Getenv("GOOGLE_CLIENT_SECRET"),
-		GoogleCallbackURL:  os.Getenv("GOOGLE_CALLBACK_URL"),
-		CookieSecret:       os.Getenv("COOKIE_SECRET"),
+		GoogleClientID:      os.Getenv("GOOGLE_CLIENT_ID"),
+		GoogleClientSecret:  os.Getenv("GOOGLE_CLIENT_SECRET"),
+		GoogleCallbackURL:   os.Getenv("GOOGLE_CALLBACK_URL"),
+		CookieSecret:        os.Getenv("COOKIE_SECRET"),
+		CookieEncryptionKey: os.Getenv("COOKIE_ENCRYPTION_KEY"),
 	}
 
-	if cfg.GoogleClientID == "" || cfg.GoogleClientSecret == "" || cfg.GoogleCallbackURL == "" || cfg.CookieSecret == "" {
+	if cfg.GoogleClientID == "" || cfg.GoogleClientSecret == "" || cfg.GoogleCallbackURL == "" {
 		return Config{}, fmt.Errorf("Configurações do Google OAuth incompletas")
+	}
+
+	if cfg.CookieSecret == "" || cfg.CookieEncryptionKey == "" {
+		return Config{}, fmt.Errorf("Configurações de cookies incompletas")
 	}
 
 	return cfg, nil

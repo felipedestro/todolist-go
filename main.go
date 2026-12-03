@@ -7,6 +7,7 @@ import (
 
 	"github.com/felipedestro/todolist/api/internal/auth"
 	"github.com/felipedestro/todolist/api/internal/config"
+	"github.com/felipedestro/todolist/api/internal/database"
 )
 
 func main() {
@@ -14,6 +15,24 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+
+	db, err := database.Connect(cfg.Database)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	sqlDB, err := db.DB()
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	defer sqlDB.Close()
+
+	if err := sqlDB.Ping(); err != nil {
+		log.Fatal(err)
+	}
+
+	log.Println("Conexão com o banco de dados estabelecida com sucesso!")
 
 	auth.SetupGoogle(cfg)
 

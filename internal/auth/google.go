@@ -19,9 +19,9 @@ func NewCookieHandler(secret []byte) *CookieHandler {
 func SetupGoogle(cfg config.Config) {
 	goth.UseProviders(
 		google.New(
-			cfg.GoogleClientID,
-			cfg.GoogleClientSecret,
-			cfg.GoogleCallbackURL,
+			cfg.Google.GoogleClientID,
+			cfg.Google.GoogleClientSecret,
+			cfg.Google.GoogleCallbackURL,
 			"email",
 			"profile",
 		),

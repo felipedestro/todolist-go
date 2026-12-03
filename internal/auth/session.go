@@ -11,7 +11,7 @@ import (
 )
 
 func SetupSession(cfg config.Config) error {
-	authKey, err := hex.DecodeString(cfg.CookieSecret)
+	authKey, err := hex.DecodeString(cfg.Cookie.CookieSecret)
 	if err != nil {
 		return fmt.Errorf("erro ao decodificar chave: %w", err)
 	}
@@ -20,7 +20,7 @@ func SetupSession(cfg config.Config) error {
 		return fmt.Errorf("chave de autenticação deve ter 32 bytes")
 	}
 
-	encryptionKey, err := hex.DecodeString(cfg.CookieEncryptionKey)
+	encryptionKey, err := hex.DecodeString(cfg.Cookie.CookieEncryptionKey)
 	if err != nil {
 		return fmt.Errorf("erro ao decodificar chave de encriptação: %w", err)
 	}

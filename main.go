@@ -21,16 +21,16 @@ func main() {
 		log.Fatal(err)
 	}
 
-	cookieHandler := auth.NewCookieHandler([]byte(cfg.CookieSecret))
-
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("GET /test/cookie/set", cookieHandler.SetCookie)
-	mux.HandleFunc("GET /test/cookie/get", cookieHandler.GetCookie)
+	mux.HandleFunc("GET /api/auth/google", auth.GoogleLogin)
+	mux.HandleFunc("GET /api/auth/google/callback", auth.GoogleCallback)
 
-	fmt.Println("Servidor iniciando na porta 3000")
+	port := ":8080"
 
-	if err := http.ListenAndServe(":3000", mux); err != nil {
+	fmt.Println("Servidor iniciando na porta", port)
+
+	if err := http.ListenAndServe(port, mux); err != nil {
 		log.Fatal(err)
 	}
 }

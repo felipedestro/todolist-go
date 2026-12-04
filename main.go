@@ -32,10 +32,6 @@ func main() {
 		log.Fatal(err)
 	}
 
-	if err := database.Migrate(db); err != nil {
-		log.Fatal(err)
-	}
-
 	log.Println("Conexão com o banco de dados estabelecida e migrations aplicadas com sucesso.")
 
 	auth.SetupGoogle(cfg)

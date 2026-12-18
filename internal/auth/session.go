@@ -33,11 +33,12 @@ func SetupSession(cfg config.Config) error {
 
 	store.Options = &sessions.Options{
 		Path:     "/",
-		MaxAge:   600,
 		HttpOnly: true,
-		Secure:   false,
+		Secure:   cfg.IsProduction(),
 		SameSite: http.SameSiteLaxMode,
 	}
+
+	store.MaxAge(600) // 10 minutes
 
 	gothic.Store = store
 

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"net/http"
@@ -15,6 +16,8 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+
+	log.Printf("Iniciando banco de dados...")
 
 	db, err := database.Connect(cfg.Database)
 	if err != nil {
@@ -32,8 +35,11 @@ func main() {
 		}
 	}()
 
-	if err := sqlDB.Ping(); err != nil {
-		log.Fatal(err)
+	ctx, cancel := context.WithTimeout(context.Background(), cfg.Database.DBTimeout)
+	defer cancel()
+
+	if err := sqlDB.PingContext(ctx); err != nil {
+		log.Fatalf("erro ao conectar ao banco: %v", err)
 	}
 
 	log.Println("Conexão com o banco de dados estabelecida e migrations aplicadas com sucesso.")

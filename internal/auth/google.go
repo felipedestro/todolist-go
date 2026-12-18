@@ -13,7 +13,7 @@ type CookieHandler struct {
 
 func NewCookieHandler(secret []byte) *CookieHandler {
 	return &CookieHandler{
-		secret: []byte(secret),
+		secret: secret,
 	}
 }
 

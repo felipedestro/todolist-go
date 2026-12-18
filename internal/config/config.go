@@ -4,6 +4,7 @@ package config
 import (
 	"fmt"
 	"os"
+	"time"
 
 	"github.com/joho/godotenv"
 )
@@ -26,9 +27,11 @@ type DatabaseConfig struct {
 	DBPassword string
 	DBName     string
 	DBSSLMode  string
+	DBTimeout  time.Duration
 }
 
 type Config struct {
+	AppEnv   string
 	Google   GoogleConfig
 	Cookie   CookieConfig
 	Database DatabaseConfig
@@ -39,7 +42,23 @@ func Load() (Config, error) {
 		return Config{}, fmt.Errorf("erro ao ler arquivo .env: %w", err)
 	}
 
+	timeout := os.Getenv("DB_TIMEOUT")
+
+	if timeout == "" {
+		timeout = "5s"
+	}
+
+	dbTimeout, err := time.ParseDuration(timeout)
+	if err != nil {
+		return Config{}, fmt.Errorf("erro ao converter DB_TIMEOUT para time.Duration: %w", err)
+	}
+
+	if dbTimeout <= 0 {
+		return Config{}, fmt.Errorf("DB_TIMEOUT deve ser positivo")
+	}
+
 	cfg := Config{
+		AppEnv: os.Getenv("APP_ENV"),
 		Google: GoogleConfig{
 			GoogleClientID:     os.Getenv("GOOGLE_CLIENT_ID"),
 			GoogleClientSecret: os.Getenv("GOOGLE_CLIENT_SECRET"),
@@ -56,7 +75,12 @@ func Load() (Config, error) {
 			DBPassword: os.Getenv("DB_PASSWORD"),
 			DBName:     os.Getenv("DB_NAME"),
 			DBSSLMode:  os.Getenv("DB_SSLMODE"),
+			DBTimeout:  dbTimeout, // Definindo um timeout padrão de 5 segundos para conexões com o banco de dados
 		},
+	}
+
+	if cfg.AppEnv == "" {
+		return Config{}, fmt.Errorf("variável de ambiente APP_ENV não definida")
 	}
 
 	if cfg.Google.GoogleClientID == "" || cfg.Google.GoogleClientSecret == "" || cfg.Google.GoogleCallbackURL == "" {
@@ -77,4 +101,8 @@ func Load() (Config, error) {
 	}
 
 	return cfg, nil
+}
+
+func (c Config) IsProduction() bool {
+	return c.AppEnv == "production"
 }

@@ -1,3 +1,4 @@
+// Package config gerencia as configurações da aplicação
 package config
 
 import (
@@ -35,7 +36,7 @@ type Config struct {
 
 func Load() (Config, error) {
 	if err := godotenv.Load(); err != nil {
-		return Config{}, fmt.Errorf("Erro ao ler arquivo .env: %w", err)
+		return Config{}, fmt.Errorf("erro ao ler arquivo .env: %w", err)
 	}
 
 	cfg := Config{
@@ -59,11 +60,11 @@ func Load() (Config, error) {
 	}
 
 	if cfg.Google.GoogleClientID == "" || cfg.Google.GoogleClientSecret == "" || cfg.Google.GoogleCallbackURL == "" {
-		return Config{}, fmt.Errorf("Configurações do Google OAuth incompletas")
+		return Config{}, fmt.Errorf("configurações do Google OAuth incompletas")
 	}
 
 	if cfg.Cookie.CookieSecret == "" || cfg.Cookie.CookieEncryptionKey == "" {
-		return Config{}, fmt.Errorf("Configurações de cookies incompletas")
+		return Config{}, fmt.Errorf("configurações de cookies incompletas")
 	}
 
 	if cfg.Database.DBHost == "" ||
@@ -72,7 +73,7 @@ func Load() (Config, error) {
 		cfg.Database.DBPassword == "" ||
 		cfg.Database.DBName == "" ||
 		cfg.Database.DBSSLMode == "" {
-		return Config{}, fmt.Errorf("Configurações do banco de dados incompletas")
+		return Config{}, fmt.Errorf("configurações do banco de dados incompletas")
 	}
 
 	return cfg, nil

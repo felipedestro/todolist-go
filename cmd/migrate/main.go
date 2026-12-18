@@ -25,7 +25,11 @@ func main() {
 
 	log.Println("Conexão com o banco de dados estabelecida. Aplicando migrations...")
 
-	defer sqlDB.Close()
+	defer func() {
+		if err := sqlDB.Close(); err != nil {
+			log.Printf("erro ao fechar a conexão com o banco: %v", err)
+		}
+	}()
 
 	if err := sqlDB.Ping(); err != nil {
 		log.Fatal(err)

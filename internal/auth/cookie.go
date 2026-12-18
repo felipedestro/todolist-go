@@ -1,7 +1,9 @@
+// Package auth gerencia a autenticação da aplicação
 package auth
 
 import (
 	"fmt"
+	"log"
 	"net/http"
 	"strings"
 )
@@ -19,7 +21,9 @@ func (h *CookieHandler) SetCookie(w http.ResponseWriter, r *http.Request) {
 		MaxAge:   300,
 	})
 
-	fmt.Fprintln(w, "Cookie criado")
+	if _, err := fmt.Fprintln(w, "Cookie criado"); err != nil {
+		log.Printf("erro ao escrever resposta HTTP: %v", err)
+	}
 }
 
 func (h *CookieHandler) GetCookie(w http.ResponseWriter, r *http.Request) {
@@ -41,5 +45,7 @@ func (h *CookieHandler) GetCookie(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	fmt.Fprintln(w, parts[0])
+	if _, err := fmt.Fprintln(w, parts[0]); err != nil {
+		log.Printf("erro ao escrever resposta HTTP: %v", err)
+	}
 }

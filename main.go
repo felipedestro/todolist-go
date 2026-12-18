@@ -26,7 +26,11 @@ func main() {
 		log.Fatal(err)
 	}
 
-	defer sqlDB.Close()
+	defer func() {
+		if err := sqlDB.Close(); err != nil {
+			log.Printf("erro ao fechar a conexão com o banco: %v", err)
+		}
+	}()
 
 	if err := sqlDB.Ping(); err != nil {
 		log.Fatal(err)

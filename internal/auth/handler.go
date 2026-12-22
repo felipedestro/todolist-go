@@ -2,6 +2,7 @@ package auth
 
 import (
 	"encoding/json"
+	"errors"
 	"log"
 	"net/http"
 
@@ -37,6 +38,11 @@ func (s *AuthHandler) GoogleCallback(w http.ResponseWriter, r *http.Request) {
 
 	authenticatedUser, err := s.authService.LoginWithGoogle(user)
 	if err != nil {
+		if errors.Is(err, services.ErrAccountLinkRequired) {
+			http.Error(w, "Vinculação de conta necessária", http.StatusConflict)
+			return
+		}
+
 		log.Printf("erro ao autenticar usuário: %v", err)
 		http.Error(w, "Falha na autenticação", http.StatusInternalServerError)
 		return

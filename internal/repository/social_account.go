@@ -1,6 +1,9 @@
+// Package repository
 package repository
 
 import (
+	"errors"
+
 	"github.com/felipedestro/todolist/api/internal/model"
 	"gorm.io/gorm"
 )
@@ -19,9 +22,18 @@ func (r *SocialAccountRepository) Create(socialAccount *model.SocialAccount) err
 
 func (r *SocialAccountRepository) FindByProvider(provider, providerID string) (*model.SocialAccount, error) {
 	var socialAccount model.SocialAccount
-	if err := r.db.Where("provider = ? AND provider_id = ?", provider, providerID).First(&socialAccount).Error; err != nil {
+
+	err := r.db.Preload("User").
+		Where("provider = ? AND provider_id = ?", provider, providerID).
+		First(&socialAccount).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, nil
+		}
+
 		return nil, err
 	}
+
 	return &socialAccount, nil
 }
 
@@ -35,8 +47,14 @@ func (r *SocialAccountRepository) FindByUserID(userID uint) ([]model.SocialAccou
 
 func (r *SocialAccountRepository) FindByID(id uint) (*model.SocialAccount, error) {
 	var socialAccount model.SocialAccount
+
 	if err := r.db.First(&socialAccount, id).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, nil
+		}
+
 		return nil, err
 	}
+
 	return &socialAccount, nil
 }

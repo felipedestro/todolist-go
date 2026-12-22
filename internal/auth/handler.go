@@ -5,16 +5,27 @@ import (
 	"log"
 	"net/http"
 
+	"github.com/felipedestro/todolist/api/internal/services"
 	"github.com/markbates/goth/gothic"
 )
 
-func GoogleLogin(w http.ResponseWriter, r *http.Request) {
+type AuthHandler struct {
+	authService *services.AuthService
+}
+
+func NewAuthHandler(authService *services.AuthService) *AuthHandler {
+	return &AuthHandler{
+		authService: authService,
+	}
+}
+
+func (s *AuthHandler) GoogleLogin(w http.ResponseWriter, r *http.Request) {
 	r = gothic.GetContextWithProvider(r, "google")
 
 	gothic.BeginAuthHandler(w, r)
 }
 
-func GoogleCallback(w http.ResponseWriter, r *http.Request) {
+func (s *AuthHandler) GoogleCallback(w http.ResponseWriter, r *http.Request) {
 	r = gothic.GetContextWithProvider(r, "google")
 
 	user, err := gothic.CompleteUserAuth(w, r)
@@ -24,12 +35,20 @@ func GoogleCallback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	authenticatedUser, err := s.authService.LoginWithGoogle(user)
+	if err != nil {
+		log.Printf("erro ao autenticar usuário: %v", err)
+		http.Error(w, "Falha na autenticação", http.StatusInternalServerError)
+		return
+	}
+
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 
-	err = json.NewEncoder(w).Encode(map[string]string{
-		"name":  user.Name,
-		"email": user.Email,
+	err = json.NewEncoder(w).Encode(map[string]any{
+		"id":    authenticatedUser.ID,
+		"name":  authenticatedUser.Name,
+		"email": authenticatedUser.Email,
 	})
 	if err != nil {
 		log.Printf("erro ao escrever JSON: %v", err)

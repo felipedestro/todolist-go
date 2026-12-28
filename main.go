@@ -1,65 +1,22 @@
 package main
 
 import (
-	"context"
-	"fmt"
 	"log"
-	"net/http"
 
-	"github.com/felipedestro/todolist/api/internal/auth"
-	"github.com/felipedestro/todolist/api/internal/config"
-	"github.com/felipedestro/todolist/api/internal/database"
+	"github.com/felipedestro/todolist/api/internal/app"
 )
 
 func main() {
-	cfg, err := config.Load()
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	log.Printf("Iniciando banco de dados...")
-
-	db, err := database.Connect(cfg.Database)
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	sqlDB, err := db.DB()
+	application, err := app.New()
 	if err != nil {
 		log.Fatal(err)
 	}
 
 	defer func() {
-		if err := sqlDB.Close(); err != nil {
-			log.Printf("erro ao fechar a conexão com o banco: %v", err)
+		if err := application.Close(); err != nil {
+			log.Printf("erro ao fechar o banco: %v", err)
 		}
 	}()
 
-	ctx, cancel := context.WithTimeout(context.Background(), cfg.Database.DBTimeout)
-	defer cancel()
-
-	if err := sqlDB.PingContext(ctx); err != nil {
-		log.Fatalf("erro ao conectar ao banco: %v", err)
-	}
-
-	log.Println("Conexão com o banco de dados estabelecida e migrations aplicadas com sucesso.")
-
-	auth.SetupGoogle(cfg)
-
-	if err := auth.SetupSession(cfg); err != nil {
-		log.Fatal(err)
-	}
-
-	mux := http.NewServeMux()
-
-	mux.HandleFunc("GET /api/auth/google", auth.GoogleLogin)
-	mux.HandleFunc("GET /api/auth/google/callback", auth.GoogleCallback)
-
-	port := ":8080"
-
-	fmt.Println("Servidor iniciando na porta", port)
-
-	if err := http.ListenAndServe(port, mux); err != nil {
-		log.Fatal(err)
-	}
+	log.Println("Banco de dados conectado com sucesso!")
 }

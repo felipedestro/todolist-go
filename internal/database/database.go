@@ -2,6 +2,7 @@
 package database
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/felipedestro/todolist/api/internal/config"
@@ -22,10 +23,26 @@ func Connect(cfg config.DatabaseConfig) (*gorm.DB, error) {
 	)
 
 	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{
-		DisableAutomaticPing: false,
+		DisableAutomaticPing: true,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("erro ao conectar ao banco de dados: %w", err)
+	}
+
+	sqlDB, err := db.DB()
+	if err != nil {
+		return nil, fmt.Errorf("erro ao obter conexão SQL: %w", err)
+	}
+
+	ctx, cancel := context.WithTimeout(
+		context.Background(),
+		cfg.DBTimeout,
+	)
+	defer cancel()
+
+	if err := sqlDB.PingContext(ctx); err != nil {
+		sqlDB.Close()
+		return nil, fmt.Errorf("erro ao conectar ao banco: %w", err)
 	}
 
 	return db, nil

@@ -4,6 +4,7 @@ package config
 import (
 	"fmt"
 	"os"
+	"strconv"
 	"time"
 
 	"github.com/joho/godotenv"
@@ -30,8 +31,13 @@ type DatabaseConfig struct {
 	DBTimeout  time.Duration
 }
 
+type ServerConfig struct {
+	Port int
+}
+
 type Config struct {
 	AppEnv   string
+	Server   ServerConfig
 	Google   GoogleConfig
 	Cookie   CookieConfig
 	Database DatabaseConfig
@@ -57,6 +63,18 @@ func Load() (Config, error) {
 		return Config{}, fmt.Errorf("DB_TIMEOUT deve ser positivo")
 	}
 
+	server := os.Getenv("SERVER_PORT")
+
+	if server == "" {
+		server = "8080"
+	}
+
+	port, err := strconv.Atoi(server)
+
+	if err != nil || port < 1 || port > 65535 {
+		return Config{}, fmt.Errorf("SERVER_PORT inválida: %d", port)
+	}
+
 	cfg := Config{
 		AppEnv: os.Getenv("APP_ENV"),
 		Google: GoogleConfig{
@@ -76,6 +94,9 @@ func Load() (Config, error) {
 			DBName:     os.Getenv("DB_NAME"),
 			DBSSLMode:  os.Getenv("DB_SSLMODE"),
 			DBTimeout:  dbTimeout, // Definindo um timeout padrão de 5 segundos para conexões com o banco de dados
+		},
+		Server: ServerConfig{
+			Port: port,
 		},
 	}
 

@@ -1,14 +1,18 @@
 package app
 
 import (
+	"github.com/felipedestro/todolist/api/internal/auth"
 	"github.com/felipedestro/todolist/api/internal/config"
 	"github.com/felipedestro/todolist/api/internal/database"
+	"github.com/felipedestro/todolist/api/internal/repository"
+	"github.com/felipedestro/todolist/api/internal/services"
 	"gorm.io/gorm"
 )
 
 type App struct {
-	Config config.Config
-	DB     *gorm.DB
+	Config      config.Config
+	DB          *gorm.DB
+	AuthHandler *auth.AuthHandler
 }
 
 func New() (*App, error) {
@@ -17,14 +21,27 @@ func New() (*App, error) {
 		return nil, err
 	}
 
+	auth.SetupGoogle(cfg)
+
+	if err := auth.SetupSession(cfg); err != nil {
+		return nil, err
+	}
+
 	db, err := database.Connect(cfg.Database)
 	if err != nil {
 		return nil, err
 	}
 
+	userRepository := repository.NewUserRepository(db)
+	socialAccountRepository := repository.NewSocialAccountRepository(db)
+
+	authService := services.NewAuthService(db, userRepository, socialAccountRepository)
+	authHander := auth.NewAuthHandler(authService)
+
 	return &App{
-		Config: cfg,
-		DB:     db,
+		Config:      cfg,
+		DB:          db,
+		AuthHandler: authHander,
 	}, nil
 }
 

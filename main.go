@@ -1,9 +1,12 @@
 package main
 
 import (
+	"fmt"
 	"log"
+	"net/http"
 
 	"github.com/felipedestro/todolist/api/internal/app"
+	"github.com/felipedestro/todolist/api/internal/routes"
 )
 
 func main() {
@@ -19,4 +22,14 @@ func main() {
 	}()
 
 	log.Println("Banco de dados conectado com sucesso!")
+
+	router := routes.Setup(application.AuthHandler)
+
+	addr := fmt.Sprintf(":%d", application.Config.Server.Port)
+
+	log.Printf("Iniciando servidor na porta %d...", application.Config.Server.Port)
+
+	if err = http.ListenAndServe(addr, router); err != nil {
+		log.Printf("erro ao iniciar o servidor: %v", err)
+	}
 }

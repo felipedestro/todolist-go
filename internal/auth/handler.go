@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"github.com/alexedwards/scs/v2"
+	"github.com/felipedestro/todolist/api/internal/repository"
 	"github.com/felipedestro/todolist/api/internal/services"
 	"github.com/markbates/goth/gothic"
 )
@@ -66,6 +67,39 @@ func (s *AuthHandler) GoogleCallback(w http.ResponseWriter, r *http.Request) {
 		"id":    authenticatedUser.ID,
 		"name":  authenticatedUser.Name,
 		"email": authenticatedUser.Email,
+	})
+	if err != nil {
+		log.Printf("erro ao escrever JSON: %v", err)
+	}
+}
+
+func (s *AuthHandler) Me(w http.ResponseWriter, r *http.Request) {
+	userID, ok := s.sessionManager.Get(r.Context(), "user_id").(uint)
+
+	if !ok || userID == 0 {
+		http.Error(w, "Usuário não autenticado", http.StatusUnauthorized)
+		return
+	}
+
+	user, err := s.authService.GetAuthenticatedUser(userID)
+	if err != nil {
+		if errors.Is(err, repository.ErrUserNotFound) {
+			http.Error(w, "usuário não existe", http.StatusUnauthorized)
+			return
+		}
+
+		log.Printf("erro ao localizar usuário: %v", err)
+		http.Error(w, "Falha ao recuperar usuário", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+
+	err = json.NewEncoder(w).Encode(map[string]any{
+		"id":    user.ID,
+		"name":  user.Name,
+		"email": user.Email,
 	})
 	if err != nil {
 		log.Printf("erro ao escrever JSON: %v", err)

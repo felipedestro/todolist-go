@@ -80,3 +80,16 @@ func (s *AuthService) LoginWithGoogle(user goth.User) (*model.User, error) {
 
 	return newUser, nil
 }
+
+func (s *AuthService) GetAuthenticatedUser(userID uint) (*model.User, error) {
+	user, err := s.userRepository.FindByID(userID)
+	if err != nil {
+		return nil, fmt.Errorf("erro ao localizar usuário: %w", err)
+	}
+
+	if user == nil {
+		return nil, repository.ErrUserNotFound
+	}
+
+	return user, nil
+}

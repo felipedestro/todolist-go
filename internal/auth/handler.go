@@ -8,7 +8,7 @@ import (
 
 	"github.com/alexedwards/scs/v2"
 	"github.com/felipedestro/todolist/api/internal/dto"
-	"github.com/felipedestro/todolist/api/internal/repository"
+	"github.com/felipedestro/todolist/api/internal/middleware"
 	"github.com/felipedestro/todolist/api/internal/services"
 	"github.com/markbates/goth/gothic"
 )
@@ -73,22 +73,10 @@ func (s *AuthHandler) GoogleCallback(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *AuthHandler) Me(w http.ResponseWriter, r *http.Request) {
-	userID, ok := s.sessionManager.Get(r.Context(), "user_id").(uint)
+	user, ok := middleware.GetAuthenticatedUser(r.Context())
 
-	if !ok || userID == 0 {
+	if !ok {
 		http.Error(w, "Usuário não autenticado", http.StatusUnauthorized)
-		return
-	}
-
-	user, err := s.authService.GetAuthenticatedUser(userID)
-	if err != nil {
-		if errors.Is(err, repository.ErrUserNotFound) {
-			http.Error(w, "usuário não existe", http.StatusUnauthorized)
-			return
-		}
-
-		log.Printf("erro ao localizar usuário: %v", err)
-		http.Error(w, "Falha ao recuperar usuário", http.StatusInternalServerError)
 		return
 	}
 
@@ -97,8 +85,18 @@ func (s *AuthHandler) Me(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 
-	err = json.NewEncoder(w).Encode(response)
+	err := json.NewEncoder(w).Encode(response)
 	if err != nil {
 		log.Printf("erro ao escrever JSON: %v", err)
 	}
+}
+
+func (s *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
+	if err := s.sessionManager.Destroy(r.Context()); err != nil {
+		log.Printf("erro ao fazer logout: %v", err)
+		http.Error(w, "erro ao fazer logout", http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
 }

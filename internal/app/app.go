@@ -5,6 +5,7 @@ import (
 	"github.com/felipedestro/todolist/api/internal/auth"
 	"github.com/felipedestro/todolist/api/internal/config"
 	"github.com/felipedestro/todolist/api/internal/database"
+	"github.com/felipedestro/todolist/api/internal/middleware"
 	"github.com/felipedestro/todolist/api/internal/repository"
 	"github.com/felipedestro/todolist/api/internal/services"
 	"gorm.io/gorm"
@@ -15,6 +16,7 @@ type App struct {
 	DB             *gorm.DB
 	AuthHandler    *auth.AuthHandler
 	SessionManager *scs.SessionManager
+	AuthMiddleware *middleware.AuthMiddleware
 }
 
 func New() (*App, error) {
@@ -47,6 +49,7 @@ func New() (*App, error) {
 	}
 
 	authService := services.NewAuthService(db, userRepository, socialAccountRepository)
+	authMiddleware := middleware.NewAuthMiddleware(sessionManager, authService)
 	authHandler := auth.NewAuthHandler(authService, sessionManager)
 
 	return &App{
@@ -54,6 +57,7 @@ func New() (*App, error) {
 		DB:             db,
 		AuthHandler:    authHandler,
 		SessionManager: sessionManager,
+		AuthMiddleware: authMiddleware,
 	}, nil
 }
 

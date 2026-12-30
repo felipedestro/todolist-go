@@ -6,17 +6,20 @@ import (
 	"log"
 	"net/http"
 
+	"github.com/alexedwards/scs/v2"
 	"github.com/felipedestro/todolist/api/internal/services"
 	"github.com/markbates/goth/gothic"
 )
 
 type AuthHandler struct {
-	authService *services.AuthService
+	authService    *services.AuthService
+	sessionManager *scs.SessionManager
 }
 
-func NewAuthHandler(authService *services.AuthService) *AuthHandler {
+func NewAuthHandler(authService *services.AuthService, sessionManager *scs.SessionManager) *AuthHandler {
 	return &AuthHandler{
-		authService: authService,
+		authService:    authService,
+		sessionManager: sessionManager,
 	}
 }
 
@@ -47,6 +50,14 @@ func (s *AuthHandler) GoogleCallback(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Falha na autenticação", http.StatusInternalServerError)
 		return
 	}
+
+	if err := s.sessionManager.RenewToken(r.Context()); err != nil {
+		log.Printf("erro ao iniciar sessão: %v", err)
+		http.Error(w, "Falha ao iniciar sessão", http.StatusInternalServerError)
+		return
+	}
+
+	s.sessionManager.Put(r.Context(), "user_id", authenticatedUser.ID)
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)

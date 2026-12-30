@@ -1,6 +1,7 @@
 package app
 
 import (
+	"github.com/alexedwards/scs/v2"
 	"github.com/felipedestro/todolist/api/internal/auth"
 	"github.com/felipedestro/todolist/api/internal/config"
 	"github.com/felipedestro/todolist/api/internal/database"
@@ -10,9 +11,10 @@ import (
 )
 
 type App struct {
-	Config      config.Config
-	DB          *gorm.DB
-	AuthHandler *auth.AuthHandler
+	Config         config.Config
+	DB             *gorm.DB
+	AuthHandler    *auth.AuthHandler
+	SessionManager *scs.SessionManager
 }
 
 func New() (*App, error) {
@@ -35,13 +37,23 @@ func New() (*App, error) {
 	userRepository := repository.NewUserRepository(db)
 	socialAccountRepository := repository.NewSocialAccountRepository(db)
 
+	sessionManager, err := auth.NewSessionManager(db, cfg)
+	if err != nil {
+		if sqlDB, dbErr := db.DB(); dbErr == nil {
+			_ = sqlDB.Close()
+		}
+
+		return nil, err
+	}
+
 	authService := services.NewAuthService(db, userRepository, socialAccountRepository)
-	authHander := auth.NewAuthHandler(authService)
+	authHandler := auth.NewAuthHandler(authService, sessionManager)
 
 	return &App{
-		Config:      cfg,
-		DB:          db,
-		AuthHandler: authHander,
+		Config:         cfg,
+		DB:             db,
+		AuthHandler:    authHandler,
+		SessionManager: sessionManager,
 	}, nil
 }
 

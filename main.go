@@ -25,11 +25,13 @@ func main() {
 
 	router := routes.Setup(application.AuthHandler)
 
+	handler := application.SessionManager.LoadAndSave(router)
+
 	addr := fmt.Sprintf(":%d", application.Config.Server.Port)
 
 	log.Printf("Iniciando servidor na porta %d...", application.Config.Server.Port)
 
-	if err = http.ListenAndServe(addr, router); err != nil {
+	if err = http.ListenAndServe(addr, handler); err != nil {
 		log.Printf("erro ao iniciar o servidor: %v", err)
 	}
 }

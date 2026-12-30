@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"github.com/alexedwards/scs/v2"
+	"github.com/felipedestro/todolist/api/internal/dto"
 	"github.com/felipedestro/todolist/api/internal/repository"
 	"github.com/felipedestro/todolist/api/internal/services"
 	"github.com/markbates/goth/gothic"
@@ -60,14 +61,12 @@ func (s *AuthHandler) GoogleCallback(w http.ResponseWriter, r *http.Request) {
 
 	s.sessionManager.Put(r.Context(), "user_id", authenticatedUser.ID)
 
+	response := dto.NewUserResponse(authenticatedUser)
+
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 
-	err = json.NewEncoder(w).Encode(map[string]any{
-		"id":    authenticatedUser.ID,
-		"name":  authenticatedUser.Name,
-		"email": authenticatedUser.Email,
-	})
+	err = json.NewEncoder(w).Encode(response)
 	if err != nil {
 		log.Printf("erro ao escrever JSON: %v", err)
 	}
@@ -93,14 +92,12 @@ func (s *AuthHandler) Me(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	response := dto.NewUserResponse(user)
+
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 
-	err = json.NewEncoder(w).Encode(map[string]any{
-		"id":    user.ID,
-		"name":  user.Name,
-		"email": user.Email,
-	})
+	err = json.NewEncoder(w).Encode(response)
 	if err != nil {
 		log.Printf("erro ao escrever JSON: %v", err)
 	}

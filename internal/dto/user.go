@@ -1,0 +1,17 @@
+package dto
+
+import "github.com/felipedestro/todolist/api/internal/model"
+
+type UserResponse struct {
+	ID    uint   `json:"id"`
+	Name  string `json:"name"`
+	Email string `json:"email"`
+}
+
+func NewUserResponse(user *model.User) UserResponse {
+	return UserResponse{
+		ID:    user.ID,
+		Name:  user.Name,
+		Email: user.Email,
+	}
+}

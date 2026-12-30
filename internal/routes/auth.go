@@ -1,19 +1,17 @@
 package routes
 
 import (
-	"net/http"
-
 	"github.com/felipedestro/todolist/api/internal/auth"
 	"github.com/felipedestro/todolist/api/internal/middleware"
+	"github.com/felipedestro/todolist/api/internal/router"
 )
 
-func RegisterAuthRoutes(
-	mux *http.ServeMux,
-	handler *auth.AuthHandler,
-	authMiddleware *middleware.AuthMiddleware,
-) {
-	mux.HandleFunc("GET /api/auth/google", handler.GoogleLogin)
-	mux.HandleFunc("GET /api/auth/google/callback", handler.GoogleCallback)
-	mux.Handle("GET /api/auth/me", authMiddleware.RequireAuth(http.HandlerFunc(handler.Me)))
-	mux.HandleFunc("POST /api/auth/logout", handler.Logout)
+func RegisterAuthRoutes(r *router.Router, handler *auth.AuthHandler, middleware *middleware.AuthMiddleware) {
+	auth := r.Group("/auth")
+
+	auth.Get("/google", handler.GoogleLogin)
+	auth.Get("/google/callback", handler.GoogleCallback)
+	auth.Post("/logout", handler.Logout)
+
+	auth.Get("/me", handler.Me, middleware.RequireAuth)
 }

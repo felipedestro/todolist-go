@@ -1,16 +1,17 @@
 package routes
 
 import (
-	"net/http"
-
 	"github.com/felipedestro/todolist/api/internal/auth"
 	"github.com/felipedestro/todolist/api/internal/middleware"
+	"github.com/felipedestro/todolist/api/internal/router"
 )
 
-func Setup(authHandler *auth.AuthHandler, authMiddleware *middleware.AuthMiddleware) *http.ServeMux {
-	mux := http.NewServeMux()
+func Setup(authHandler *auth.AuthHandler, authMiddleware *middleware.AuthMiddleware) *router.Router {
+	r := router.New()
 
-	RegisterAuthRoutes(mux, authHandler, authMiddleware)
+	api := r.Group("/api")
 
-	return mux
+	RegisterAuthRoutes(api, authHandler, authMiddleware)
+
+	return r
 }

@@ -17,6 +17,7 @@ var (
 	ErrAccountLinkRequired = errors.New("vinculação de conta necessária")
 	ErrEmailAlreadyExists  = errors.New("e-mail já cadastrado")
 	ErrValidation          = errors.New("dados inválidos")
+	ErrInvalidCredentials  = errors.New("e-mail ou senha inválidos")
 )
 
 type AuthService struct {
@@ -139,4 +140,27 @@ func (s *AuthService) Register(request dto.RegisterRequest) (*model.User, error)
 	}
 
 	return newUser, nil
+}
+
+func (s *AuthService) Login(request dto.LoginRequest) (*model.User, error) {
+	request.Email = strings.ToLower(strings.TrimSpace(request.Email))
+
+	if err := request.Validate(); err != nil {
+		return nil, fmt.Errorf("%w: %v", ErrValidation, err)
+	}
+
+	user, err := s.userRepository.FindByEmail(request.Email)
+	if err != nil {
+		return nil, fmt.Errorf("erro ao localizar email: %w", err)
+	}
+
+	if user == nil || user.Password == nil {
+		return nil, ErrInvalidCredentials
+	}
+
+	if err := bcrypt.CompareHashAndPassword([]byte(*user.Password), []byte(request.Password)); err != nil {
+		return nil, ErrInvalidCredentials
+	}
+
+	return user, nil
 }

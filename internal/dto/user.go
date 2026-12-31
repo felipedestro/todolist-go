@@ -22,6 +22,11 @@ type RegisterRequest struct {
 	PasswordConfirmation string `json:"password_confirmation"`
 }
 
+type LoginRequest struct {
+	Email    string `json:"email"`
+	Password string `json:"password"`
+}
+
 func NewUserResponse(user *model.User) UserResponse {
 	return UserResponse{
 		ID:    user.ID,
@@ -54,6 +59,23 @@ func (r RegisterRequest) Validate() error {
 
 	if r.Password != r.PasswordConfirmation {
 		return errors.New("As senhas devem ser iguais")
+	}
+
+	return nil
+}
+
+func (r LoginRequest) Validate() error {
+	if strings.TrimSpace(r.Email) == "" {
+		return errors.New("email obrigatório")
+	}
+
+	address, err := mail.ParseAddress(r.Email)
+	if err != nil || address.Address != r.Email {
+		return errors.New("insira um e-mail válido")
+	}
+
+	if r.Password == "" {
+		return errors.New("senha obrigatória")
 	}
 
 	return nil

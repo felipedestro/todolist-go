@@ -143,3 +143,46 @@ func (s *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 		log.Printf("erro ao escrever JSON: %v", err)
 	}
 }
+
+func (s *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
+	request := dto.LoginRequest{}
+
+	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+		http.Error(w, "JSON inválido", http.StatusBadRequest)
+		return
+	}
+
+	user, err := s.authService.Login(request)
+	if err != nil {
+		if errors.Is(err, services.ErrInvalidCredentials) {
+			http.Error(w, err.Error(), http.StatusUnauthorized)
+			return
+		}
+
+		if errors.Is(err, services.ErrValidation) {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+
+		http.Error(w, "erro ao fazer login", http.StatusInternalServerError)
+		log.Printf("erro ao fazer login: %v", err)
+		return
+	}
+
+	if err := s.sessionManager.RenewToken(r.Context()); err != nil {
+		http.Error(w, "erro ao criar sessão", http.StatusInternalServerError)
+		log.Printf("erro ao criar sessão: %v", err)
+		return
+	}
+
+	s.sessionManager.Put(r.Context(), "user_id", user.ID)
+
+	response := dto.NewUserResponse(user)
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+
+	if err := json.NewEncoder(w).Encode(response); err != nil {
+		log.Printf("erro ao escrever JSON: %v", err)
+	}
+}

@@ -12,6 +12,7 @@ func RegisterAuthRoutes(r *router.Router, handler *auth.AuthHandler, middleware 
 	auth.Get("/google", handler.GoogleLogin)
 	auth.Get("/google/callback", handler.GoogleCallback)
 	auth.Post("/logout", handler.Logout)
+	auth.Post("/register", handler.Register)
 
 	auth.Get("/me", handler.Me, middleware.RequireAuth)
 }

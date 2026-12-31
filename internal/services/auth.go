@@ -3,11 +3,20 @@ package services
 import (
 	"errors"
 	"fmt"
+	"strings"
 
+	"github.com/felipedestro/todolist/api/internal/dto"
 	"github.com/felipedestro/todolist/api/internal/model"
 	"github.com/felipedestro/todolist/api/internal/repository"
 	"github.com/markbates/goth"
+	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
+)
+
+var (
+	ErrAccountLinkRequired = errors.New("vinculação de conta necessária")
+	ErrEmailAlreadyExists  = errors.New("e-mail já cadastrado")
+	ErrValidation          = errors.New("dados inválidos")
 )
 
 type AuthService struct {
@@ -15,8 +24,6 @@ type AuthService struct {
 	userRepository          *repository.UserRepository
 	socialAccountRepository *repository.SocialAccountRepository
 }
-
-var ErrAccountLinkRequired = errors.New("vinculação de conta necessária")
 
 func NewAuthService(
 	db *gorm.DB,
@@ -92,4 +99,44 @@ func (s *AuthService) GetAuthenticatedUser(userID uint) (*model.User, error) {
 	}
 
 	return user, nil
+}
+
+func (s *AuthService) Register(request dto.RegisterRequest) (*model.User, error) {
+	request.Name = strings.TrimSpace(request.Name)
+	request.Email = strings.ToLower(strings.TrimSpace(request.Email))
+
+	if err := request.Validate(); err != nil {
+		return nil, fmt.Errorf("%w: %v", ErrValidation, err)
+	}
+
+	existingUser, err := s.userRepository.FindByEmail(request.Email)
+	if err != nil {
+		return nil, fmt.Errorf("erro ao localizar usuário: %w", err)
+	}
+
+	if existingUser != nil {
+		return nil, ErrEmailAlreadyExists
+	}
+
+	passwordHash, err := bcrypt.GenerateFromPassword(
+		[]byte(request.Password),
+		bcrypt.DefaultCost,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("erro ao gerar hash da senha: %w", err)
+	}
+
+	hashedPassword := string(passwordHash)
+
+	newUser := &model.User{
+		Name:     request.Name,
+		Email:    request.Email,
+		Password: &hashedPassword,
+	}
+
+	if err := s.userRepository.Create(newUser); err != nil {
+		return nil, fmt.Errorf("erro ao cadastrar usuário: %w", err)
+	}
+
+	return newUser, nil
 }

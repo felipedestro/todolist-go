@@ -7,16 +7,18 @@ import (
 	"github.com/felipedestro/todolist/api/internal/database"
 	"github.com/felipedestro/todolist/api/internal/middleware"
 	"github.com/felipedestro/todolist/api/internal/repository"
+	"github.com/felipedestro/todolist/api/internal/routes"
 	"github.com/felipedestro/todolist/api/internal/services"
+	"golang.org/x/time/rate"
 	"gorm.io/gorm"
 )
 
 type App struct {
 	Config         config.Config
 	DB             *gorm.DB
-	AuthHandler    *auth.AuthHandler
 	SessionManager *scs.SessionManager
-	AuthMiddleware *middleware.AuthMiddleware
+	RateLimiter    *middleware.RateLimiter
+	Modules        []routes.Module
 }
 
 func New() (*App, error) {
@@ -52,16 +54,39 @@ func New() (*App, error) {
 	authMiddleware := middleware.NewAuthMiddleware(sessionManager, authService)
 	authHandler := auth.NewAuthHandler(authService, sessionManager)
 
+	rateLimiter, err := middleware.NewRateLimiter(
+		rate.Every(cfg.RateLimit.Interval),
+		cfg.RateLimit.Burst,
+		cfg.RateLimit.MaxVisitors,
+	)
+	if err != nil {
+		if sqlDB, dbErr := db.DB(); dbErr == nil {
+			_ = sqlDB.Close()
+		}
+
+		return nil, err
+	}
+
+	authRoutes := routes.NewAuthRoutes(
+		authHandler,
+		authMiddleware,
+		rateLimiter,
+	)
+
 	return &App{
 		Config:         cfg,
 		DB:             db,
-		AuthHandler:    authHandler,
 		SessionManager: sessionManager,
-		AuthMiddleware: authMiddleware,
+		RateLimiter:    rateLimiter,
+		Modules: []routes.Module{
+			authRoutes,
+		},
 	}, nil
 }
 
 func (a *App) Close() error {
+	a.RateLimiter.Stop()
+
 	connection, err := a.DB.DB()
 	if err != nil {
 		return err

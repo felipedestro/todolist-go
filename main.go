@@ -23,7 +23,7 @@ func main() {
 
 	log.Println("Banco de dados conectado com sucesso!")
 
-	router := routes.Setup(application.AuthHandler, application.AuthMiddleware)
+	router := routes.Setup(application.Modules...)
 
 	handler := application.SessionManager.LoadAndSave(router)
 

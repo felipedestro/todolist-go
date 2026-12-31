@@ -6,15 +6,33 @@ import (
 	"github.com/felipedestro/todolist/api/internal/router"
 )
 
-func RegisterAuthRoutes(r *router.Router, handler *auth.AuthHandler, middleware *middleware.AuthMiddleware) {
+type AuthRoutes struct {
+	handler    *auth.AuthHandler
+	middleware *middleware.AuthMiddleware
+	limiter    *middleware.RateLimiter
+}
+
+func NewAuthRoutes(
+	handler *auth.AuthHandler,
+	authMiddleware *middleware.AuthMiddleware,
+	rateLimiter *middleware.RateLimiter,
+) *AuthRoutes {
+	return &AuthRoutes{
+		handler:    handler,
+		middleware: authMiddleware,
+		limiter:    rateLimiter,
+	}
+}
+
+func (a *AuthRoutes) Register(r *router.Router) {
 	auth := r.Group("/auth")
 
-	auth.Get("/google", handler.GoogleLogin)
-	auth.Get("/google/callback", handler.GoogleCallback)
+	auth.Get("/google", a.handler.GoogleLogin, a.limiter.Limit)
+	auth.Get("/google/callback", a.handler.GoogleCallback)
 
-	auth.Post("/register", handler.Register)
-	auth.Post("/login", handler.Login)
-	auth.Post("/logout", handler.Logout)
+	auth.Post("/register", a.handler.Register, a.limiter.Limit)
+	auth.Post("/login", a.handler.Login, a.limiter.Limit)
+	auth.Post("/logout", a.handler.Logout)
 
-	auth.Get("/me", handler.Me, middleware.RequireAuth)
+	auth.Get("/me", a.handler.Me, a.middleware.RequireAuth)
 }

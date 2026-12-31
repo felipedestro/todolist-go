@@ -35,12 +35,19 @@ type ServerConfig struct {
 	Port int
 }
 
+type RateLimitConfig struct {
+	Interval    time.Duration
+	Burst       int
+	MaxVisitors int
+}
+
 type Config struct {
-	AppEnv   string
-	Server   ServerConfig
-	Google   GoogleConfig
-	Cookie   CookieConfig
-	Database DatabaseConfig
+	AppEnv    string
+	Server    ServerConfig
+	Google    GoogleConfig
+	Cookie    CookieConfig
+	Database  DatabaseConfig
+	RateLimit RateLimitConfig
 }
 
 func Load() (Config, error) {
@@ -72,7 +79,46 @@ func Load() (Config, error) {
 	port, err := strconv.Atoi(server)
 
 	if err != nil || port < 1 || port > 65535 {
-		return Config{}, fmt.Errorf("SERVER_PORT inválida: %d", port)
+		return Config{}, fmt.Errorf("SERVER_PORT inválida: %q", server)
+	}
+
+	rateInterval := os.Getenv("RATE_LIMIT_INTERVAL")
+	if rateInterval == "" {
+		rateInterval = "12s"
+	}
+
+	interval, err := time.ParseDuration(rateInterval)
+	if err != nil || interval <= 0 {
+		return Config{}, fmt.Errorf(
+			"RATE_LIMIT_INTERVAL inválido: %q",
+			rateInterval,
+		)
+	}
+
+	rateBurst := os.Getenv("RATE_LIMIT_BURST")
+	if rateBurst == "" {
+		rateBurst = "5"
+	}
+
+	burst, err := strconv.Atoi(rateBurst)
+	if err != nil || burst < 1 || burst > 100 {
+		return Config{}, fmt.Errorf(
+			"RATE_LIMIT_BURST inválido: %q",
+			rateBurst,
+		)
+	}
+
+	rateMaxVisitors := os.Getenv("RATE_LIMIT_MAX_VISITORS")
+	if rateMaxVisitors == "" {
+		rateMaxVisitors = "10000"
+	}
+
+	maxVisitors, err := strconv.Atoi(rateMaxVisitors)
+	if err != nil || maxVisitors < 1 || maxVisitors > 10_000 {
+		return Config{}, fmt.Errorf(
+			"RATE_LIMIT_MAX_VISITORS inválido: %q",
+			rateMaxVisitors,
+		)
 	}
 
 	cfg := Config{
@@ -97,6 +143,11 @@ func Load() (Config, error) {
 		},
 		Server: ServerConfig{
 			Port: port,
+		},
+		RateLimit: RateLimitConfig{
+			Interval:    interval,
+			Burst:       burst,
+			MaxVisitors: maxVisitors,
 		},
 	}
 
